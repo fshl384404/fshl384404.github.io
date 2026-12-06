@@ -76,6 +76,22 @@ top_img:
     </div>
 
   </div>
+  <div class="article-sort-item">
+    <div class="article-sort-item-info">
+      <div class="article-sort-item-time"><i class="far fa-calendar-alt"></i> 2026.12</div>
+      <a class="article-sort-item-title" href="https://github.com/fshl384404/dsh-hippocampus" target="_blank">dsh-hippocampus</a>
+      <div class="project-stack">
+        <span class="be">Node.js</span><span class="db">SQLite / JSONL</span><span class="ai">BGE-small / ONNX</span><span class="tool">本地优先</span>
+      </div>
+      <div style="font-size:.88em;color:var(--meta-color);line-height:1.6;">
+        本地优先的记忆服务与 DSH 工具适配器，采用单一写者与单一记忆源，索引、视图与摘要均为可重建的派生数据。</br>
+        功能：SQLite/JSONL 存储、本地向量检索、夜间索引整理、检索评估、可选遗忘开关
+      </div>
+      <div class="project-links">
+        <a href="https://github.com/fshl384404/dsh-hippocampus" target="_blank">GitHub →</a>
+      </div>
+    </div>
+  </div>
 </div>
 
 ---

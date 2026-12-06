@@ -18,6 +18,7 @@ top_img:
 
 - [electric-billing-system](https://github.com/fshl384404/electric-billing-system) —— 居民用电缴费系统
 - [fshl384404.github.io](https://github.com/fshl384404/fshl384404.github.io) —— 个人技术博客
+- [dsh-hippocampus](https://github.com/fshl384404/dsh-hippocampus) —— 本地优先的记忆服务与 DSH 工具适配器
 
 ### 联系方式
 

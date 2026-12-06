@@ -1,93 +1,91 @@
 ---
-title: 大数据入门：Hadoop MapReduce 与 Spark Shell
+title: 大数据与云计算：Hadoop、HBase 与 Spark
 date: 2026-11-22 23:00:00
-updated: 2026-11-22 23:00:00
+updated: 2026-12-06 23:00:00
 categories:
   - 穷理
 tags:
   - 大数据
   - Hadoop
+  - HBase
   - Spark
-description: 从大数据基本概念、Hadoop 与 Spark 的结构原理，到伪分布式部署、MapReduce 词频统计与 Spark Shell 数据分析
+  - 云计算
+description: 按课程章节梳理大数据与云计算：Hadoop 平台、HDFS、MapReduce、HBase、Spark2 与云计算服务模式，附部署、命令与可运行示例
 cover: /img/blog20.webp
 ---
 
-## 大数据的基本概念
+## 大数据与云计算概述
 
-### 数据规模与单机瓶颈
+### 大数据的基本特征
 
-当数据量超出单机的存储与计算能力时，系统需要把数据分散到多台机器上，并把计算任务移动到数据所在的节点。大数据技术解决三个核心问题：如何可靠地存储海量数据，如何并行地处理这些数据，以及如何在节点故障时继续运行。
-
-单机方案遇到的第一道限制是存储。磁盘容量可以扩展，但单块磁盘的读写带宽与故障率无法随容量线性改善。第二道限制是计算。CPU 核心数量有限，内存容量限制了单次可处理的数据规模。第三道限制是容错。数据量越大，硬件故障越频繁，依靠单机备份无法满足可用性要求。
-
-分布式系统通过分片、副本与并行计算应对这些问题。数据被切分为多个块，分布到不同节点；每个块保存多个副本，节点故障时可以从副本恢复；计算任务被拆分为多个子任务，在各节点并行执行，最后汇总结果。
-
-### 数据特征
-
-大数据领域常用四个维度描述数据特征：
+大数据指数据规模超出常规工具处理能力，需要分布式存储与并行计算的数据集合。常用四个维度描述：
 
 | 维度 | 含义 | 影响 |
 | :--- | :--- | :--- |
 | 数据量大 | 单机难以存储与处理 | 需要分布式存储与并行计算 |
-| 产生速度快 | 数据持续到达，实时性要求提高 | 需要流式处理与消息队列 |
-| 类型多样 | 结构化、半结构化、非结构化并存 | 需要 schema-on-read 与多模型存储 |
+| 产生速度快 | 数据持续到达 | 需要流式处理与消息队列 |
+| 类型多样 | 结构化、半结构化、非结构化并存 | 需要多模型存储与 schema-on-read |
 | 价值密度低 | 有效信息占比低 | 需要全量处理与高效过滤 |
 
-数据按结构可以分为三类：
-
-- **结构化数据**：具有固定字段与类型，通常存放在关系数据库中，例如订单表、用户表；
-- **半结构化数据**：带有标签或层次结构，但字段不固定，例如 JSON、XML、日志；
-- **非结构化数据**：没有固定结构，例如图片、音频、视频、自由文本。
-
-### 批处理与流处理
-
-大数据处理分为批处理与流处理两种基本模式：
+数据按结构分为结构化数据（订单、用户表）、半结构化数据（JSON、XML、日志）与非结构化数据（图片、音视频、自由文本）。按处理模式分为批处理与流处理：
 
 | 维度 | 批处理 | 流处理 |
 | :--- | :--- | :--- |
 | 输入 | 有界数据集 | 无界数据流 |
 | 延迟 | 分钟到小时 | 毫秒到秒 |
-| 吞吐 | 高 | 中到高 |
 | 典型引擎 | MapReduce、Spark | Flink、Kafka Streams |
-| 典型场景 | 离线报表、历史分析 | 实时监控、风控、报警 |
-
-批处理一次处理固定范围的数据，适合对历史全量数据做复杂计算。流处理持续处理不断到达的数据，适合对延迟敏感的场景。很多平台同时使用两种模式：流处理负责实时指标，批处理负责全量校对与历史回算。
-
-### OLTP 与 OLAP
-
-| 维度 | OLTP | OLAP |
-| :--- | :--- | :--- |
-| 主要操作 | 增删改查单条或少量记录 | 聚合、分组、多维分析 |
-| 数据规模 | 当前业务数据 | 历史全量数据 |
-| 响应要求 | 毫秒级 | 秒级到分钟级 |
-| 典型系统 | MySQL、PostgreSQL | Hive、Spark SQL、ClickHouse |
-| 数据模型 | 规范化、减少冗余 | 宽表、星型模型、列式存储 |
-
-OLTP 系统承担业务交易，强调事务与并发；OLAP 系统承担分析查询，强调吞吐与扫描效率。把分析查询直接压在业务库上会影响交易性能，因此需要把数据同步到分析系统。
+| 典型场景 | 离线报表、历史回算 | 实时监控、风控、报警 |
 
 ### 数据仓库、数据湖与湖仓一体
 
-- **数据仓库**：存储经过清洗、转换、建模的结构化数据，schema 在写入前确定，适合稳定报表与指标分析。
-- **数据湖**：以原始格式存储海量数据，schema 在读取时确定，适合保存原始日志、图片与非结构化数据。
-- **湖仓一体**：在数据湖上增加表格式、事务与元数据管理，使数据湖具备数据仓库的表管理与查询能力。
+- **数据仓库**：存储清洗、转换、建模后的结构化数据，schema 在写入前确定，适合稳定报表与指标分析。
+- **数据湖**：以原始格式存储海量数据，schema 在读取时确定，适合日志、图片与非结构化数据。
+- **湖仓一体**：在数据湖上增加表格式、事务与元数据管理，使数据湖具备数据仓库的表管理能力。
 
-三者不是互相替代的关系。数据仓库适合高质量指标，数据湖适合原始数据沉淀，湖仓一体试图在同一套存储上同时支持两类需求。
+分析型系统与业务交易系统分离。OLTP 系统承担交易，强调事务与并发；OLAP 系统承担分析，强调扫描与聚合。把分析查询直接压在业务库上会影响交易性能，因此需要把数据同步到分析系统。
 
-### 分布式系统基础
+### 云计算的定义与特征
 
-分布式存储与计算依赖几个基本机制：
+云计算通过网络把虚拟化的计算、存储与网络资源以服务形式提供。它的基本思想是把计算能力集中到数据中心，用户按需获取，不必一次性购买硬件。
 
-- **分片**：把数据划分为多个分区，分布到不同节点，突破单机容量与带宽限制；
-- **副本**：为每个分片保存多个副本，节点故障时从副本恢复；
-- **一致性**：多个副本之间保持一致，写入成功后读取到最新值；
-- **容错**：节点失效时自动重新分配任务或重建副本；
-- **调度**：把计算任务分配到数据所在节点，减少网络传输。
+云计算通常具备五个特征：
 
-CAP 理论指出，分布式系统在网络分区发生时，无法同时保证强一致性与可用性，只能在二者之间取舍。不同系统根据业务需求选择偏向：HDFS 偏向一致性与分区容忍，部分 NoSQL 系统偏向可用性与最终一致。
+- **基于网络**：服务通过网络交付，终端只需浏览器或客户端；
+- **按需服务**：用户按实际使用量申请与付费，资源规模动态伸缩；
+- **资源池化**：计算、存储与网络资源统一调度，用户不关心设备型号与位置；
+- **资源可靠**：通过冗余、备份与安全管理保证服务连续性；
+- **资源可控**：使用量可计量，便于计费与成本管理。
+
+### 云计算的服务模式
+
+| 模式 | 提供内容 | 用户负责 | 典型例子 |
+| :--- | :--- | :--- | :--- |
+| IaaS | 虚拟机、存储、网络等基础设施 | 操作系统、中间件、应用 | AWS EC2、阿里云 ECS |
+| PaaS | 运行环境、数据库、部署与伸缩平台 | 应用代码与数据 | Google App Engine、Heroku |
+| SaaS | 可直接使用的软件服务 | 仅使用软件 | 在线邮箱、在线文档、CRM |
+
+IaaS 把计算资源虚拟化为资源池，用户可以按需创建与销毁虚拟机；PaaS 在 IaaS 之上提供开发与运行环境，用户只写业务代码；SaaS 直接提供应用，用户无需安装与维护。三者不是简单的替代关系，SaaS 通常构建在 PaaS 与 IaaS 之上。
+
+### 云计算的部署模式
+
+- **公有云**：面向互联网用户，资源由云服务商维护；
+- **私有云**：面向企业内部，数据与资源由企业控制；
+- **混合云**：核心数据放在私有云，弹性计算放在公有云，兼顾安全与成本。
+
+虚拟化是 IaaS 的基础，把物理服务器划分为多个虚拟机；容器进一步把应用与依赖打包，启动更快、资源开销更小。Kubernetes 等容器编排系统负责调度、扩缩容与服务发现。
+
+### 大数据与云计算的关系
+
+大数据解决数据规模与计算并行问题，云计算解决资源交付与弹性问题。两者结合形成按需使用的大数据平台：
+
+- 存储层使用对象存储或 HDFS，按需扩展容量；
+- 计算层使用云上的 MapReduce、Spark、Flink 集群，任务结束后释放资源；
+- 数据仓库与数据湖使用云数据库、对象存储与表格式；
+- 运维层使用云监控、日志与权限管理。
+
+云计算降低了大数据平台的初始投入，但也带来数据迁移、网络带宽、跨云一致性与成本控制问题。实际架构需要根据数据量、延迟与合规要求选择部署方式。
 
 ### 大数据平台分层
-
-典型的大数据平台按职责分为以下层次：
 
 ```text
 数据采集：Flume、Kafka、Sqoop、DataX
@@ -98,314 +96,43 @@ CAP 理论指出，分布式系统在网络分区发生时，无法同时保证�
 调度治理：Airflow、DolphinScheduler、Atlas
 ```
 
-采集层负责把数据从业务库、日志与设备汇入平台；存储层负责持久化；资源管理层负责分配 CPU 与内存；计算引擎负责执行任务；查询层提供 SQL 或交互式分析；调度与治理层负责任务编排、元数据与权限。
+采集层负责把业务库、日志与设备数据汇入平台；存储层负责持久化；资源管理层分配 CPU 与内存；计算引擎执行任务；查询层提供 SQL 或交互式分析；调度与治理层负责任务编排、元数据与权限。
 
-## 大数据技术栈
+## Hadoop 平台
 
-Hadoop 是最早形成完整体系的大数据平台，核心组件包括：
+### Hadoop 的组成与演进
+
+Hadoop 起源于 Google 的 GFS、MapReduce 与 Bigtable 论文，由 Doug Cutting 等人实现并开源。Hadoop 1.0 把 MapReduce 与集群资源管理合在一起；Hadoop 2.0 引入 YARN，把资源管理分离出来，使 MapReduce、Spark、Flink 等框架可以共享集群；Hadoop 3.0 引入纠删码、多 NameNode 高可用与更灵活的存储策略。
+
+Hadoop 的核心组件如下：
 
 | 组件 | 作用 |
 | :--- | :--- |
 | HDFS | 分布式文件系统，负责数据存储与副本管理 |
 | YARN | 集群资源管理与任务调度 |
-| MapReduce | 批处理计算框架，提供 map 与 reduce 两阶段编程模型 |
+| MapReduce | 批处理计算框架，提供 map 与 reduce 两阶段模型 |
 | Hive | 基于 SQL 的数据仓库工具，把 SQL 转换为分布式任务 |
 | HBase | 建立在 HDFS 之上的列式数据库，支持随机读写 |
-| Spark | 基于内存的分布式计算引擎，支持批处理、流处理、SQL 与机器学习 |
-| Flink | 流式优先的分布式计算引擎，支持事件时间与状态管理 |
+| Spark | 基于内存的分布式计算引擎 |
+| Flink | 流式优先的分布式计算引擎 |
 | Kafka | 分布式消息队列，用于数据采集与流式管道 |
-| ZooKeeper | 分布式协调服务，用于选主、配置管理与分布式锁 |
-| Sqoop、Flume | 关系数据库导入导出与日志采集工具 |
+| ZooKeeper | 分布式协调服务 |
+| Sqoop、Flume | 关系数据库导入导出与日志采集 |
 
-HDFS 与 YARN 构成基础设施，MapReduce、Spark 与 Flink 是运行在其上的计算框架。Spark 可以读取 HDFS 数据，也可以运行在 YARN 上，与 MapReduce 共享存储与资源管理。Hive 提供 SQL 层，底层可以调用 MapReduce、Tez 或 Spark 执行。
+HDFS 与 YARN 构成基础设施，MapReduce、Spark 与 Flink 是运行在其上的计算框架。Hive 提供 SQL 层，底层可以调用 MapReduce、Tez 或 Spark；HBase 提供随机读写；Spark 与 Flink 分别覆盖内存批处理与实时流处理。
 
-计算引擎的定位差异如下：
+### 伪分布式环境准备
 
-| 引擎 | 处理模式 | 延迟 | 典型场景 |
-| :--- | :--- | :--- | :--- |
-| MapReduce | 批处理 | 高 | 超大规模离线批处理 |
-| Spark | 批处理为主，支持微批流处理 | 中 | 迭代计算、交互式分析、机器学习 |
-| Flink | 原生流处理，支持批处理 | 低 | 实时风控、实时指标、事件驱动应用 |
-
-## Hadoop 的结构与原理
-
-### HDFS
-
-HDFS 采用主从架构，由 NameNode、DataNode 与 SecondaryNameNode 组成：
-
-```text
-客户端
-  |
-  v
-NameNode（元数据：目录树、文件与块的映射、副本位置）
-  |
-  +--> DataNode 1（块 1、块 2）
-  +--> DataNode 2（块 1 副本、块 3）
-  +--> DataNode 3（块 2 副本、块 3 副本）
-```
-
-- **NameNode**：管理文件系统命名空间与块映射，元数据常驻内存，并持久化为 fsimage 与 edit log；
-- **DataNode**：存储实际数据块，定期向 NameNode 发送心跳与块报告；
-- **SecondaryNameNode**：定期合并 fsimage 与 edit log，降低 NameNode 重启时的恢复时间。它不是 NameNode 的热备节点。
-
-文件按固定大小的块存储，Hadoop 3 默认块大小为 128 MB。每个块保存多个副本，默认副本数为 3。副本分布在不同机架，兼顾可靠性与带宽。
-
-写入流程如下：
-
-```text
-客户端请求创建文件
-  -> NameNode 检查权限与目录
-  -> NameNode 返回可用的 DataNode 列表
-  -> 客户端把数据切分为块，写入第一个 DataNode
-  -> 第一个 DataNode 把块复制给第二个，第二个复制给第三个
-  -> 各 DataNode 返回确认
-  -> 客户端继续写下一块
-```
-
-读取时，客户端向 NameNode 请求块位置，再直接连接最近的 DataNode 读取数据。NameNode 只参与元数据查询，不承担数据传输。
-
-HDFS 适合一次写入、多次读取的场景，不适合频繁随机修改。文件写入后只能追加或删除，不能原地修改指定位置的内容。大量小文件会增加 NameNode 的元数据负担，通常通过合并、归档或列式存储格式缓解。
-
-### YARN
-
-YARN 把资源管理与任务调度从 MapReduce 中分离出来，使多种计算框架可以共享同一个集群。核心组件如下：
-
-| 组件 | 作用 |
-| :--- | :--- |
-| ResourceManager | 全局资源管理，负责调度与分配 |
-| NodeManager | 单节点资源管理，启动与监控容器 |
-| ApplicationMaster | 每个应用的任务管理器，向 ResourceManager 申请资源 |
-| Container | 资源分配单位，包含 CPU、内存等 |
-
-作业提交过程如下：
-
-1. 客户端向 ResourceManager 提交应用；
-2. ResourceManager 在某个 NodeManager 上启动 ApplicationMaster；
-3. ApplicationMaster 向 ResourceManager 申请 Container；
-4. ResourceManager 分配资源，ApplicationMaster 在对应节点启动任务；
-5. 任务向 ApplicationMaster 汇报进度；
-6. 应用完成后，ApplicationMaster 注销并释放资源。
-
-YARN 的调度器包括 FIFO、Capacity 与 Fair。FIFO 实现简单，适合单队列；Capacity 把资源划分为多个队列，适合多团队共享；Fair 尽量让各队列公平获得资源。生产集群通常使用 Capacity 或 Fair 调度器，并配置队列配额与优先级。
-## MapReduce 的结构与原理
-
-### 编程模型
-
-MapReduce 把计算抽象为两个阶段：
-
-- **Map 阶段**：读取输入记录，把每条记录转换为若干键值对；
-- **Reduce 阶段**：把相同键的值聚集在一起，计算并输出结果。
-
-用类型签名表示：
-
-```text
-map:    (K1, V1) -> list(K2, V2)
-reduce: (K2, list(V2)) -> list(K3, V3)
-```
-
-框架负责输入切分、任务调度、数据传输、排序、容错与输出，开发者只需实现 map 与 reduce 函数。这一分工使程序员不必处理分布式系统的细节，但也限制了表达能力：所有计算都必须表示为两阶段的键值聚合。
-
-### 执行流程
-
-一个 MapReduce 作业的执行过程如下：
-
-```text
-HDFS 输入文件
-   |
-   v
-InputFormat 切分为 InputSplit
-   |
-   v
-RecordReader 逐条读取记录
-   |
-   v
-Mapper 输出 (K2, V2)
-   |
-   v
-环形缓冲区：分区、排序、合并
-   |
-   v
-溢写到本地磁盘，多个溢写文件归并
-   |
-   v
-Reducer 拉取对应分区的数据
-   |
-   v
-归并排序后按 Key 分组
-   |
-   v
-Reducer 输出 (K3, V3)
-   |
-   v
-OutputFormat 写入 HDFS
-```
-
-输入切分的大小通常与 HDFS 块大小一致，一个切分对应一个 Map 任务。Map 任务的输出先写入内存中的环形缓冲区，缓冲区达到阈值后按分区排序并溢写到磁盘。溢写前可以执行 Combiner，在本地预先聚合，减少传输量。
-
-Reducer 通过 Shuffle 拉取属于自己的分区数据，经过归并排序后把相同键的值组织为迭代器，交给 reduce 方法处理。Shuffle 是 MapReduce 中开销最大的阶段，涉及大量磁盘读写与网络传输。
-
-### 分区与排序
-
-分区决定 Map 输出交给哪个 Reducer。默认分区器对键的哈希值取模：
-
-```java
-partition = (key.hashCode() & Integer.MAX_VALUE) % numPartitions
-```
-
-同一键必然进入同一分区，因此相同键的所有值会由同一个 Reducer 处理。Reducer 数量由 `job.setNumReduceTasks(n)` 指定，默认为 1。设置为 0 时没有 Reduce 阶段，Map 输出直接写入 HDFS。
-
-每个分区内部按键排序。默认使用键的自然顺序，也可以通过 `job.setSortComparatorClass` 指定比较器。排序保证了 Reduce 阶段可以用流式方式处理相同键的值，不需要把整个分组载入内存。
-
-### Combiner
-
-Combiner 在 Map 端对输出做局部聚合，其输入输出类型与 Reducer 一致。以词频统计为例，Map 端先把自己的局部计数合并，再发送给 Reducer，可以显著减少网络传输。
-
-Combiner 不是必需的，框架不保证它被执行，也不保证执行次数。因此 Combiner 必须满足结合律与交换律，且不能改变最终结果。求和、求最大值可以使用 Combiner；求平均值不能直接复用 Reducer，因为对局部平均值再求平均会得到错误结果。
-
-## 其它常用工具的结构与原理
-
-### Hive
-
-Hive 建立在 Hadoop 之上，提供类 SQL 的查询语言 HQL，把 SQL 转换为分布式任务。它由以下部分组成：
-
-```text
-客户端（CLI、JDBC、Beeline）
-  |
-  v
-Hive Driver：解析、语义分析、逻辑计划、优化、物理计划
-  |
-  +--> Metastore（元数据：库、表、分区、列、存储位置）
-  +--> 执行引擎（MapReduce、Tez、Spark）
-  |
-  v
-HDFS 上的数据文件
-```
-
-Metastore 通常保存在关系数据库中，默认使用 Derby，生产环境多使用 MySQL 或 PostgreSQL。Hive 表的数据存放在 HDFS 目录中，表定义与分区信息保存在 Metastore。
-
-Hive 的核心概念包括：
-
-- **分区**：按字段值把数据划分为不同目录，例如按日期分区，查询时可以裁剪无关目录；
-- **分桶**：按哈希把数据分散到固定数量的文件中，便于抽样与连接；
-- **schema-on-read**：写入时不强制校验 schema，读取时按表定义解析数据；
-- **外部表**：表定义与数据分离，删除表不会删除数据文件。
-
-Hive 适合离线批处理与数据仓库场景，不适合低延迟的在线查询与事务处理。它的执行延迟来自查询编译与分布式任务调度，即使数据量很小也可能需要数十秒。
-
-### HBase
-
-HBase 是建立在 HDFS 之上的列式数据库，支持按行键随机读写。它的核心组件包括：
-
-| 组件 | 作用 |
-| :--- | :--- |
-| HMaster | 管理 Region 分配、负载均衡与元数据 |
-| RegionServer | 管理多个 Region，处理读写请求 |
-| Region | 表按行键范围切分后的分片 |
-| ZooKeeper | 维护集群状态、选主与元数据 |
-| HDFS | 持久化 HFile 与日志 |
-
-HBase 的数据模型如下：
-
-- 表按行键排序，行键是唯一的；
-- 列按列族组织，列族在创建表时定义；
-- 每个单元格可以保存多个版本，按时间戳区分；
-- 行键设计直接影响读写分布，热点行键会造成 Region 负载不均。
-
-写入时，数据先写入 HLog（预写日志）与 MemStore，MemStore 达到阈值后刷写为 HFile；读取时合并 MemStore 与 HFile 的结果。HFile 采用 LSM 树结构，适合顺序写入与批量读取。
-
-HBase 适合需要按行键快速查询、随机写入与海量稀疏数据的场景，例如用户画像、时序数据与消息索引。它不适合复杂连接与全表扫描，这类任务应交给 Hive 或 Spark SQL。
-
-### Flink
-
-Flink 是流式优先的分布式计算引擎，把流处理作为基本模型，批处理视为有界流的特例。运行时由 JobManager 与 TaskManager 组成：
-
-- **JobManager**：负责作业调度、检查点协调与故障恢复；
-- **TaskManager**：负责执行任务，提供任务槽位与内存管理。
-
-Flink 的核心能力包括：
-
-- **事件时间**：按数据自身携带的时间戳处理，能够应对乱序与延迟数据；
-- **水位线**：用水位线表示事件时间的进展，触发窗口计算；
-- **窗口**：支持滚动窗口、滑动窗口、会话窗口；
-- **状态管理**：算子可以维护键控状态与算子状态，状态后端支持内存与 RocksDB；
-- **检查点与保存点**：定期生成一致性快照，故障时从检查点恢复；
-- **精确一次语义**：配合可重放的数据源与事务性输出，实现端到端的精确一次处理。
-
-Flink 适合实时风控、实时指标、事件驱动应用与流批一体场景。它的状态管理与事件时间处理比微批方案更自然，但运维复杂度也更高。
-
-### Kafka
-
-Kafka 是分布式消息队列，常用于数据采集与流式管道。核心概念如下：
-
-| 概念 | 含义 |
-| :--- | :--- |
-| Topic | 消息的逻辑分类 |
-| Partition | Topic 的分片，分区内有序 |
-| Replica | 分区的副本，保证可靠性 |
-| Producer | 写入消息的客户端 |
-| Consumer | 读取消息的客户端 |
-| Consumer Group | 消费者组，组内分区互斥消费 |
-| Offset | 消费者在分区中的位置 |
-
-Kafka 只保证分区内的消息顺序，不保证 Topic 全局有序。分区数决定并行度，副本数决定可靠性。生产者可以通过 `acks` 参数控制写入确认级别，消费者通过提交 offset 记录消费进度。
-
-Kafka 的定位是数据传输与缓冲，不承担复杂计算。它把数据生产与消费解耦，使实时管道可以独立扩展。
-
-### NoSQL
-
-NoSQL 是一类不依赖固定关系模型的数据库，按数据模型分为四类：
-
-| 类型 | 数据模型 | 代表系统 | 典型场景 |
-| :--- | :--- | :--- | :--- |
-| 键值 | Key-Value | Redis、RocksDB | 缓存、会话、计数器 |
-| 文档 | JSON 文档 | MongoDB、CouchDB | 内容管理、用户画像 |
-| 列族 | 行键与列族 | HBase、Cassandra | 海量稀疏数据、时序数据 |
-| 图 | 节点与边 | Neo4j、JanusGraph | 社交关系、知识图谱 |
-
-NoSQL 通常通过牺牲强一致性或复杂事务来换取水平扩展与灵活 schema。多数系统遵循 BASE 原则：基本可用、软状态、最终一致。选择 NoSQL 时应先明确查询模式与一致性要求，而不是把它当作关系数据库的通用替代。
-
-### 工具选型
-
-| 需求 | 推荐工具 |
-| :--- | :--- |
-| 海量文件存储 | HDFS、对象存储 |
-| 离线批处理 | MapReduce、Spark |
-| 交互式 SQL 分析 | Spark SQL、Presto/Trino、ClickHouse |
-| 数据仓库建模 | Hive、Spark SQL |
-| 实时流处理 | Flink、Kafka Streams |
-| 消息缓冲与采集 | Kafka |
-| 随机读写与点查 | HBase、Redis |
-| 文档型业务数据 | MongoDB |
-| 图关系分析 | Neo4j |
-
-工具之间通常组合使用。例如日志经 Flume 或 Kafka 进入 HDFS，离线任务用 Spark 清洗并写入 Hive 表，实时指标由 Flink 计算后写入 Redis 或 ClickHouse，查询层通过 Presto 或 Spark SQL 统一访问。
-## 环境准备
-
-### 版本与规划
-
-本文使用以下版本组合：
+课程实验使用 Linux 环境。本文以 Hadoop 3.3.x、JDK 11、Spark 3.5.x 为例。
 
 | 组件 | 版本 | 说明 |
 | :--- | :--- | :--- |
 | JDK | 11 | Hadoop 3.3 与 Spark 3.5 均支持 |
 | Hadoop | 3.3.x | 伪分布式部署 |
-| Spark | 3.5.x | 以 local 模式运行，附带 Spark SQL |
-| 操作系统 | Linux | 示例命令以 bash 为准 |
+| Spark | 3.5.x | local 模式，附带 Spark SQL |
+| 操作系统 | Linux | 命令以 bash 为准 |
 
-伪分布式模式在同一台机器上启动 NameNode、DataNode、ResourceManager 与 NodeManager。它保留了分布式的进程结构与配置方式，适合学习和功能验证，不具备真正的容错能力。
-
-完全分布式部署至少需要三台机器：一台运行 NameNode 与 ResourceManager，两台或更多运行 DataNode 与 NodeManager。生产环境还会为 NameNode 配置高可用，使用 JournalNode 与 ZooKeeper 实现主备切换。
-
-### 前置配置
-
-确认 Java 可用，并设置 `JAVA_HOME`：
-
-```bash
-java -version
-echo $JAVA_HOME
-```
-
-配置本机 SSH 免密登录。Hadoop 的启动脚本通过 SSH 启动远程进程，即使目标就是本机，也需要免密：
+配置本机 SSH 免密登录，Hadoop 启动脚本需要通过 SSH 启动进程：
 
 ```bash
 ssh-keygen -t rsa -P "" -f ~/.ssh/id_rsa
@@ -414,7 +141,7 @@ chmod 600 ~/.ssh/authorized_keys
 ssh localhost
 ```
 
-设置 Hadoop 环境变量，写入 `~/.bashrc`：
+设置环境变量：
 
 ```bash
 export HADOOP_HOME=/opt/hadoop
@@ -423,15 +150,9 @@ export PATH=$PATH:$HADOOP_HOME/bin:$HADOOP_HOME/sbin
 export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
 ```
 
-在 `$HADOOP_HOME/etc/hadoop/hadoop-env.sh` 中显式指定 Java 路径：
+在 `$HADOOP_HOME/etc/hadoop/hadoop-env.sh` 中显式设置 `JAVA_HOME`。
 
-```bash
-export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
-```
-
-### 配置文件
-
-Hadoop 的配置集中在 `$HADOOP_HOME/etc/hadoop/` 目录。伪分布式模式需要修改四个文件。
+### 配置文件与启动
 
 `core-site.xml` 指定默认文件系统与临时目录：
 
@@ -497,55 +218,100 @@ Hadoop 的配置集中在 `$HADOOP_HOME/etc/hadoop/` 目录。伪分布式模式
 </configuration>
 ```
 
-### 格式化与启动
-
-首次启动前需要格式化 NameNode。格式化只执行一次，重复执行会清除 HDFS 中的元数据：
+首次启动前格式化 NameNode，只执行一次：
 
 ```bash
 hdfs namenode -format
-```
-
-启动 HDFS 与 YARN：
-
-```bash
 start-dfs.sh
 start-yarn.sh
-```
-
-检查进程：
-
-```bash
 jps
 ```
 
-正常输出包含以下进程：
-
-```text
-NameNode
-DataNode
-SecondaryNameNode
-ResourceManager
-NodeManager
-Jps
-```
-
-Web 界面地址如下：
-
-| 服务 | 地址 |
-| :--- | :--- |
-| HDFS | `http://localhost:9870` |
-| YARN | `http://localhost:8088` |
-
-停止集群：
+正常进程包括 `NameNode`、`DataNode`、`SecondaryNameNode`、`ResourceManager`、`NodeManager`。HDFS Web 界面为 `http://localhost:9870`，YARN 为 `http://localhost:8088`。停止集群：
 
 ```bash
 stop-yarn.sh
 stop-dfs.sh
 ```
+## HDFS
 
-## HDFS 基础操作
+### 设计目标
 
-HDFS 的命令行接口以 `hdfs dfs` 开头，常用操作与本地文件系统类似，但路径默认指向 HDFS：
+HDFS 是 Hadoop 的分布式文件系统，设计目标包括：
+
+- **硬件故障是常态**：集群由大量普通服务器组成，必须自动检测故障并恢复数据；
+- **流式数据访问**：适合一次写入、多次顺序读取，而不是随机修改；
+- **大规模数据集**：单文件可达 GB 到 TB 级，集群容量可扩展到 PB 级；
+- **简单一致性**：采用一次写入、多次读取模型，简化并发控制；
+- **移动计算而不是移动数据**：把计算任务调度到数据所在节点，减少网络传输；
+- **异构环境**：可以在不同硬件与操作系统上运行。
+
+HDFS 不适合低延迟随机读写、大量小文件与频繁修改。需要随机读写的场景应使用 HBase；小文件问题通过合并、归档或列式格式缓解。
+
+### 体系结构
+
+HDFS 采用主从架构：
+
+```text
+客户端
+  |
+  v
+NameNode（命名空间、文件与块的映射、副本位置）
+  |
+  +--> DataNode 1（块 1、块 2）
+  +--> DataNode 2（块 1 副本、块 3）
+  +--> DataNode 3（块 2 副本、块 3 副本）
+```
+
+- **NameNode**：管理文件系统命名空间与块映射，元数据常驻内存，并持久化为 fsimage 与 edit log；
+- **DataNode**：存储实际数据块，定期发送心跳与块报告；
+- **SecondaryNameNode**：定期合并 fsimage 与 edit log，降低 NameNode 重启恢复时间。它不是 NameNode 的热备节点。
+
+文件被切分为固定大小的块。HDFS 1.0 默认块大小 64MB，HDFS 2.0 起默认 128MB。每个块保存多个副本，默认副本数为 3。块大小较大可以减少 NameNode 元数据与寻址开销，但会增加小文件的浪费。
+
+### 副本、机架感知与集群均衡
+
+HDFS 的副本放置采用机架感知策略。默认策略通常把一个副本放在本地节点，一个放在同一机架的其它节点，一个放在不同机架。这样既能容忍节点故障，也能容忍机架故障，同时减少跨机架带宽消耗。
+
+NameNode 通过心跳检测 DataNode 状态。DataNode 定期发送块报告，NameNode 根据副本数量决定是否补充副本。集群长期运行后可能出现数据分布不均，使用 `hdfs balancer` 在 DataNode 之间迁移块，使各节点使用率接近。
+
+### 数据完整性与错误恢复
+
+HDFS 为每个块计算校验和，DataNode 在读取与后台扫描时校验数据。若发现块损坏，NameNode 会从其它副本复制一份健康块，并标记损坏副本。
+
+错误恢复分为三类：
+
+- **NameNode 出错**：SecondaryNameNode 只能通过合并 fsimage 与 edit log 缩短恢复时间，不能自动接管。生产环境使用 NameNode 高可用，配置 Active/Standby 两个 NameNode，通过 JournalNode 共享 edit log，由 ZooKeeper 协调主备切换。
+- **DataNode 出错**：NameNode 在心跳超时后把该节点标记为失效，并把它持有的块加入待复制队列，从其它副本重新复制，恢复副本数。
+- **数据出错**：读取时校验和不匹配，客户端向 NameNode 报告坏块，NameNode 从其它副本恢复，并安排重新复制。
+
+### 读写流程
+
+写入流程：
+
+```text
+客户端请求创建文件
+  -> NameNode 检查权限与目录
+  -> NameNode 返回可用的 DataNode 列表
+  -> 客户端把数据切分为块，写入第一个 DataNode
+  -> 第一个 DataNode 把块复制给第二个，第二个复制给第三个
+  -> 各 DataNode 返回确认
+  -> 客户端继续写下一块
+```
+
+读取流程：
+
+```text
+客户端请求读取文件
+  -> NameNode 返回块位置与副本所在 DataNode
+  -> 客户端选择最近的 DataNode
+  -> 直接从 DataNode 读取数据块
+  -> 校验和验证，拼接为完整文件
+```
+
+NameNode 只参与元数据查询，不承担数据传输。客户端直接与 DataNode 交换数据，避免 NameNode 成为带宽瓶颈。
+
+### 常用命令
 
 ```bash
 hdfs dfs -mkdir -p /user/$USER/input
@@ -562,16 +328,106 @@ hdfs dfs -rm -r /user/$USER/input
 hdfs dfsadmin -report
 hdfs dfs -df -h /
 hdfs dfs -du -h /user/$USER
+hdfs fsck /user/$USER/input -files -blocks -locations
 ```
 
-HDFS 按块存储文件，默认块大小为 128 MB。小于块大小的文件仍然占用一个块，但只消耗实际字节数。NameNode 在内存中保存每个文件、每个块与副本的元数据，因此大量小文件会显著增加 NameNode 的内存压力。小文件问题通常通过合并、归档或使用支持小文件的存储格式缓解。
+`fsck` 用于检查文件与块的完整性、副本位置与缺失块；`dfsadmin -report` 显示 DataNode 数量、容量与使用率。
 
-HDFS 适合一次写入、多次读取的场景，不适合频繁随机修改。文件写入后只能追加或删除，不能原地修改指定位置的内容。需要随机读写的场景应使用 HBase 等系统。
-## MapReduce 实战：词频统计
+### Java API 示例
 
-### 输入数据
+HDFS 提供 Java API，实验课通常要求完成文件上传、读取与目录遍历。下面是一个最小示例：
 
-在本地创建 `words.txt`：
+```java
+import org.apache.hadoop.conf.Configuration;
+import org.apache.hadoop.fs.FSDataInputStream;
+import org.apache.hadoop.fs.FSDataOutputStream;
+import org.apache.hadoop.fs.FileSystem;
+import org.apache.hadoop.fs.Path;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+
+public class HdfsDemo {
+    public static void main(String[] args) throws Exception {
+        Configuration conf = new Configuration();
+        conf.set("fs.defaultFS", "hdfs://localhost:9000");
+        FileSystem fs = FileSystem.get(conf);
+
+        Path dir = new Path("/user/hadoop/demo");
+        if (!fs.exists(dir)) {
+            fs.mkdirs(dir);
+        }
+
+        Path file = new Path(dir, "hello.txt");
+        try (FSDataOutputStream out = fs.create(file, true)) {
+            out.write("hello hdfs\n".getBytes(StandardCharsets.UTF_8));
+        }
+
+        try (FSDataInputStream in = fs.open(file);
+             BufferedReader reader = new BufferedReader(
+                     new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                System.out.println(line);
+            }
+        }
+
+        fs.close();
+    }
+}
+```
+
+编译时需要把 Hadoop 依赖加入类路径：
+
+```bash
+javac -classpath "$(hadoop classpath)" HdfsDemo.java
+java -classpath "$(hadoop classpath):." HdfsDemo
+```
+
+`FileSystem.get(conf)` 根据 `fs.defaultFS` 选择文件系统实现；`create` 创建文件并返回输出流；`open` 打开输入流；`listStatus` 可以遍历目录。生产代码应处理权限、异常与资源关闭，示例使用 try-with-resources 简化资源管理。
+## MapReduce
+
+### 编程模型
+
+MapReduce 把计算抽象为两个阶段：
+
+- **Map 阶段**：读取输入记录，把每条记录转换为若干键值对；
+- **Reduce 阶段**：把相同键的值聚集在一起，计算并输出结果。
+
+```text
+map:    (K1, V1) -> list(K2, V2)
+reduce: (K2, list(V2)) -> list(K3, V3)
+```
+
+框架负责输入切分、任务调度、数据传输、排序、容错与输出。开发者只需实现 map 与 reduce 函数，但所有计算都必须表示为两阶段的键值聚合。
+
+### 执行流程与 Shuffle
+
+```text
+HDFS 输入文件
+  -> InputFormat 切分为 InputSplit
+  -> RecordReader 逐条读取
+  -> Mapper 输出 (K2, V2)
+  -> 环形缓冲区：分区、排序、合并
+  -> 溢写到本地磁盘并归并
+  -> Reducer 拉取对应分区
+  -> 归并排序并按 Key 分组
+  -> Reducer 输出
+  -> OutputFormat 写入 HDFS
+```
+
+输入切分大小通常与 HDFS 块大小一致，一个切分对应一个 Map 任务。Map 输出先写入内存环形缓冲区，达到阈值后按分区排序并溢写；溢写前可以执行 Combiner 做局部聚合。
+
+Reducer 通过 Shuffle 拉取属于自己的分区数据，归并排序后把相同键的值组织为迭代器。Shuffle 是 MapReduce 中开销最大的阶段，涉及大量磁盘读写与网络传输。
+
+分区决定 Map 输出交给哪个 Reducer，默认对键的哈希值取模。同一键必然进入同一分区。Reducer 数量由 `job.setNumReduceTasks(n)` 指定，默认为 1。每个分区内部按键排序。
+
+Combiner 在 Map 端做局部聚合，输入输出类型与 Reducer 一致。框架不保证 Combiner 被执行，也不保证执行次数，因此 Combiner 必须满足结合律与交换律。求和、求最大值可以使用，求平均值不能直接复用 Reducer。
+
+### WordCount
+
+输入 `words.txt`：
 
 ```text
 hello hadoop hello
@@ -580,14 +436,7 @@ hadoop spark
 hello world
 ```
 
-上传到 HDFS：
-
-```bash
-hdfs dfs -mkdir -p /user/$USER/input
-hdfs dfs -put words.txt /user/$USER/input/
-```
-
-### 程序实现
+程序实现：
 
 ```java
 import java.io.IOException;
@@ -640,11 +489,6 @@ public class WordCount {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 2) {
-            System.err.println("用法: WordCount <输入路径> <输出路径>");
-            System.exit(2);
-        }
-
         Configuration conf = new Configuration();
         Job job = Job.getInstance(conf, "word count");
         job.setJarByClass(WordCount.class);
@@ -662,36 +506,15 @@ public class WordCount {
 }
 ```
 
-`Mapper` 的四个类型参数依次为输入键、输入值、输出键、输出值。输入键在文本输入格式下是行偏移量，代码中不需要使用，因此声明为 `Object`。
-
-`Text` 与 `IntWritable` 是 Hadoop 提供的序列化类型。Hadoop 不使用 Java 原生序列化传输键值，因为原生序列化体积大、开销高。自定义类型需要实现 `Writable` 或 `WritableComparable`。
-
-### 编译与运行
-
-把 Hadoop 的依赖加入类路径：
-
-```bash
-hadoop classpath
-```
-
-编译、打包并提交作业：
+编译与运行：
 
 ```bash
 mkdir -p classes
 javac -classpath "$(hadoop classpath)" -d classes WordCount.java
 jar -cvf wordcount.jar -C classes/ .
+hdfs dfs -mkdir -p /user/$USER/input
+hdfs dfs -put words.txt /user/$USER/input/
 hadoop jar wordcount.jar WordCount /user/$USER/input /user/$USER/output
-```
-
-输出目录必须不存在。若上一次运行留下了结果，先删除：
-
-```bash
-hdfs dfs -rm -r /user/$USER/output
-```
-
-查看结果：
-
-```bash
 hdfs dfs -cat /user/$USER/output/part-r-00000
 ```
 
@@ -704,133 +527,523 @@ spark   2
 world   1
 ```
 
-### 运行过程观察
+### 平均成绩
 
-作业运行期间会输出进度信息，包括 Map 与 Reduce 的完成比例。任务结束后，YARN 的 ResourceManager 页面可以查看作业历史、容器分配与日志。
+输入格式为每行 `姓名 成绩`：
 
-MapReduce 计数器记录各阶段的处理数量，常用计数器如下：
+```text
+张三 80
+张三 90
+李四 70
+张三 100
+```
 
-| 计数器 | 含义 |
-| :--- | :--- |
-| `Map input records` | Map 读取的输入记录数 |
-| `Map output records` | Map 输出的键值对数 |
-| `Combine input records` | Combiner 接收的记录数 |
-| `Combine output records` | Combiner 输出的记录数 |
-| `Reduce input records` | Reducer 接收的记录数 |
-| `Reduce input groups` | Reducer 处理的键分组数 |
-| `Reduce output records` | 最终输出记录数 |
-
-计数值取决于输入切分数量与数据分布。同一份小文件可能只产生一个 Map 任务，此时 Combiner 的处理次数与多切分场景不同。计数器适合观察数据规模与倾斜情况，不应作为固定常量写进断言。
-
-### 自定义分区器
-
-默认分区器按哈希取模。需要把特定键放入指定分区时，可以实现 `Partitioner`：
+Mapper 以姓名为键、成绩为值；Reducer 对每个姓名的成绩求和并除以课程数：
 
 ```java
+import java.io.IOException;
+
+import org.apache.hadoop.conf.Configuration;
+import org.apache.hadoop.fs.Path;
+import org.apache.hadoop.io.DoubleWritable;
 import org.apache.hadoop.io.IntWritable;
 import org.apache.hadoop.io.Text;
-import org.apache.hadoop.mapreduce.Partitioner;
+import org.apache.hadoop.mapreduce.Job;
+import org.apache.hadoop.mapreduce.Mapper;
+import org.apache.hadoop.mapreduce.Reducer;
+import org.apache.hadoop.mapreduce.lib.input.FileInputFormat;
+import org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;
 
+public class AverageScore {
+
+    public static class ScoreMapper
+            extends Mapper<Object, Text, Text, IntWritable> {
+
+        private final Text name = new Text();
+        private final IntWritable score = new IntWritable();
+
+        @Override
+        public void map(Object key, Text value, Context context)
+                throws IOException, InterruptedException {
+            String[] parts = value.toString().trim().split("\\s+");
+            if (parts.length < 2) {
+                return;
+            }
+            name.set(parts[0]);
+            score.set(Integer.parseInt(parts[1]));
+            context.write(name, score);
+        }
+    }
+
+    public static class AvgReducer
+            extends Reducer<Text, IntWritable, Text, DoubleWritable> {
+
+        private final DoubleWritable result = new DoubleWritable();
+
+        @Override
+        public void reduce(Text key, Iterable<IntWritable> values, Context context)
+                throws IOException, InterruptedException {
+            int sum = 0;
+            int count = 0;
+            for (IntWritable value : values) {
+                sum += value.get();
+                count++;
+            }
+            result.set((double) sum / count);
+            context.write(key, result);
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        Configuration conf = new Configuration();
+        Job job = Job.getInstance(conf, "average score");
+        job.setJarByClass(AverageScore.class);
+        job.setMapperClass(ScoreMapper.class);
+        job.setReducerClass(AvgReducer.class);
+        job.setMapOutputKeyClass(Text.class);
+        job.setMapOutputValueClass(IntWritable.class);
+        job.setOutputKeyClass(Text.class);
+        job.setOutputValueClass(DoubleWritable.class);
+
+        FileInputFormat.addInputPath(job, new Path(args[0]));
+        FileOutputFormat.setOutputPath(job, new Path(args[1]));
+        System.exit(job.waitForCompletion(true) ? 0 : 1);
+    }
+}
+```
+
+输出：
+
+```text
+张三    90.0
+李四    70.0
+```
+
+注意整数除法会截断小数，计算平均值时应先转换为 `double`。Reducer 的输入值只保证是同一键的集合，不保证顺序；求和与计数与顺序无关，适合并行。
+
+### 排序
+
+MapReduce 的 Shuffle 会自动按键排序。利用这一特性，可以把待排序的数值作为键、空值作为值，Reducer 按 key 顺序输出：
+
+```java
+import java.io.IOException;
+
+import org.apache.hadoop.conf.Configuration;
+import org.apache.hadoop.fs.Path;
+import org.apache.hadoop.io.IntWritable;
+import org.apache.hadoop.io.NullWritable;
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.mapreduce.Job;
+import org.apache.hadoop.mapreduce.Mapper;
+import org.apache.hadoop.mapreduce.Reducer;
+import org.apache.hadoop.mapreduce.lib.input.FileInputFormat;
+import org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;
+
+public class NumberSort {
+
+    public static class SortMapper
+            extends Mapper<Object, Text, IntWritable, NullWritable> {
+
+        private final IntWritable number = new IntWritable();
+
+        @Override
+        public void map(Object key, Text value, Context context)
+                throws IOException, InterruptedException {
+            for (String token : value.toString().split("[,\\s]+")) {
+                if (!token.isEmpty()) {
+                    number.set(Integer.parseInt(token));
+                    context.write(number, NullWritable.get());
+                }
+            }
+        }
+    }
+
+    public static class SortReducer
+            extends Reducer<IntWritable, NullWritable, IntWritable, NullWritable> {
+
+        @Override
+        public void reduce(IntWritable key, Iterable<NullWritable> values, Context context)
+                throws IOException, InterruptedException {
+            for (NullWritable value : values) {
+                context.write(key, NullWritable.get());
+            }
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        Configuration conf = new Configuration();
+        Job job = Job.getInstance(conf, "number sort");
+        job.setJarByClass(NumberSort.class);
+        job.setMapperClass(SortMapper.class);
+        job.setReducerClass(SortReducer.class);
+        job.setMapOutputKeyClass(IntWritable.class);
+        job.setMapOutputValueClass(NullWritable.class);
+        job.setOutputKeyClass(IntWritable.class);
+        job.setOutputValueClass(NullWritable.class);
+
+        job.setNumReduceTasks(1);
+
+        FileInputFormat.addInputPath(job, new Path(args[0]));
+        FileOutputFormat.setOutputPath(job, new Path(args[1]));
+        System.exit(job.waitForCompletion(true) ? 0 : 1);
+    }
+}
+```
+
+设置一个 Reducer 才能保证全局有序。多个 Reducer 时每个分区内部有序，但分区之间不保证顺序。若需要去重，Reducer 对每个 key 只输出一次；若需要保留重复值，则按 values 的个数逐个输出。
+
+### 合并与去重
+
+把每行作为键、空值作为值，Reducer 对每个键只输出一次，即可完成多文件合并与去重：
+
+```java
+public static class MergeMapper
+        extends Mapper<Object, Text, Text, NullWritable> {
+
+    @Override
+    public void map(Object key, Text value, Context context)
+            throws IOException, InterruptedException {
+        context.write(value, NullWritable.get());
+    }
+}
+
+public static class MergeReducer
+        extends Reducer<Text, NullWritable, Text, NullWritable> {
+
+    @Override
+    public void reduce(Text key, Iterable<NullWritable> values, Context context)
+            throws IOException, InterruptedException {
+        context.write(key, NullWritable.get());
+    }
+}
+```
+
+驱动类把 Mapper、Reducer 的输出类型设为 `Text` 与 `NullWritable`，输入路径可以指向多个文件或目录。Combiner 可以复用 Reducer，因为去重满足幂等性。
+
+### 计数器与分区器
+
+计数器用于统计作业运行中的事件，例如格式错误的记录：
+
+```java
+if (parts.length != 2) {
+    context.getCounter("ETL", "MALFORMED").increment(1);
+    return;
+}
+```
+
+计数器按组名与名称组织，作业结束后在统计信息中输出。计数器适合监控数据质量，不适合作为业务数据的主要存储。
+
+自定义分区器可以控制键到 Reducer 的映射：
+
+```java
 public class InitialPartitioner extends Partitioner<Text, IntWritable> {
     @Override
     public int getPartition(Text key, IntWritable value, int numPartitions) {
-        if (numPartitions <= 0) {
-            return 0;
-        }
         char initial = Character.toLowerCase(key.toString().charAt(0));
         return Math.abs(initial) % numPartitions;
     }
 }
 ```
 
-在驱动类中注册分区器并设置 Reducer 数量：
+分区器必须保证同一个键始终映射到同一个分区，否则聚合结果会被拆分到多个 Reducer。
+## HBase
 
-```java
-job.setPartitionerClass(InitialPartitioner.class);
-job.setNumReduceTasks(2);
+### HBase 的定位
+
+HBase 是建立在 HDFS 之上的分布式列式数据库，参考 Google Bigtable 设计。它支持按行键随机读写、海量稀疏数据存储与水平扩展，适合需要低延迟点查与随机写入的场景。
+
+HBase 与传统关系数据库的差异如下：
+
+| 维度 | 关系数据库 | HBase |
+| :--- | :--- | :--- |
+| 数据模型 | 表、行、列，schema 固定 | 行键、列族、列限定符、时间戳 |
+| 扩展方式 | 垂直扩展为主 | 水平扩展，按 Region 分片 |
+| 事务 | 完整 ACID | 单行原子性，无跨行事务 |
+| 查询 | SQL、连接、聚合 | 按行键点查、Scan、过滤器 |
+| 适用场景 | 事务型业务 | 海量稀疏数据、随机读写 |
+
+HBase 不适合复杂连接与全表聚合。这类任务应使用 Hive 或 Spark SQL，把 HBase 作为明细存储，分析结果写入数据仓库。
+
+### 数据模型
+
+HBase 的数据按四维坐标定位：
+
+- **行键（Row Key）**：行的唯一标识，按字典序排序；
+- **列族（Column Family）**：列的集合，创建表时定义，物理上存储在一起；
+- **列限定符（Qualifier）**：列族内的具体列；
+- **时间戳（Timestamp）**：单元格的版本号，默认取写入时间。
+
+一个单元格由行键、列族、列限定符与时间戳唯一确定，可以保存多个版本。表是稀疏的，未写入的列不占空间。
+
+概念视图可以理解为：
+
+```text
+Row Key     score:English    score:Math    score:Computer
+zhangsan    69               86            77
+lisi        75               90            88
 ```
 
-输出目录会生成 `part-r-00000` 与 `part-r-00001` 两个文件。分区器必须保证同一个键始终映射到同一个分区，否则聚合结果会被拆分到多个 Reducer，产生错误输出。
+物理视图按列族存储。同一列族的数据存放在同一个 HFile 中，不同列族可能位于不同文件。列族不宜过多，否则会增加存储与刷写开销。
 
-### MapReduce 的局限
+行键设计直接影响性能。行键按字典序排列，连续写入会导致热点集中在最后一个 Region。常用方法包括加盐、哈希前缀、反转时间戳与预分区。
 
-MapReduce 的模型简单，但存在以下限制：
+### 体系结构
 
-- 每个作业都要把中间结果写入磁盘，迭代算法的延迟高；
-- 只支持 Map 与 Reduce 两阶段，复杂计算需要串联多个作业；
-- 不适合交互式查询与低延迟场景；
-- Shuffle 阶段对网络与磁盘压力较大；
-- 开发效率低于声明式框架。
+HBase 采用主从架构：
 
-这些限制促成了 Spark 的广泛应用。Spark 使用内存缓存与 DAG 调度，把多个转换合并为一个作业，减少了中间结果的落盘次数。
+| 组件 | 作用 |
+| :--- | :--- |
+| HMaster | 管理 Region 分配、负载均衡、表结构变更 |
+| RegionServer | 管理多个 Region，处理读写请求 |
+| Region | 表按行键范围切分后的分片 |
+| ZooKeeper | 维护集群状态、选主与元数据 |
+| HDFS | 持久化 HFile 与预写日志 |
 
-## Spark 的结构与原理
+表按行键范围划分为多个 Region，每个 Region 由一个 RegionServer 管理。Region 过大时自动分裂，HMaster 负责把新 Region 分配到负载较低的节点。
 
-### 运行时结构
+### 读写流程
+
+写入流程：
+
+1. 客户端从 ZooKeeper 获取 Meta 表位置，再查 Meta 表找到目标 RegionServer；
+2. 写入先追加到 HLog（预写日志），保证故障恢复；
+3. 数据写入 MemStore（内存）；
+4. MemStore 达到阈值后刷写为 HFile；
+5. 多个 HFile 通过合并（Compaction）减少文件数量。
+
+读取流程：
+
+1. 客户端定位目标 RegionServer；
+2. 先查 MemStore 与 BlockCache；
+3. 未命中时读取 HFile，按时间戳合并版本；
+4. 返回最新版本或指定版本。
+
+HBase 采用 LSM 树结构，写入以顺序追加为主，读取需要合并内存与磁盘中的多个版本。Compaction 会影响读写性能，生产环境需要根据负载调整策略。
+
+### Shell 命令
+
+进入 HBase Shell：
+
+```bash
+hbase shell
+```
+
+常用命令：
+
+```text
+create 'student', 'score'
+list
+put 'student', 'zhangsan', 'score:English', '69'
+put 'student', 'zhangsan', 'score:Math', '86'
+get 'student', 'zhangsan', 'score:English'
+scan 'student'
+count 'student'
+describe 'student'
+delete 'student', 'zhangsan', 'score:English'
+disable 'student'
+drop 'student'
+```
+
+`put` 写入单元格，`get` 按行键读取，`scan` 扫描表，`count` 统计行数。删除表前必须先 `disable`，否则会报错。
+
+### Java API 示例
+
+HBase 2.x 使用 `Connection`、`Admin` 与 `Table` 接口：
+
+```java
+import org.apache.hadoop.conf.Configuration;
+import org.apache.hadoop.hbase.HBaseConfiguration;
+import org.apache.hadoop.hbase.TableName;
+import org.apache.hadoop.hbase.client.*;
+import org.apache.hadoop.hbase.util.Bytes;
+
+import java.io.IOException;
+
+public class HBaseDemo {
+    public static void main(String[] args) throws IOException {
+        Configuration conf = HBaseConfiguration.create();
+        conf.set("hbase.rootdir", "hdfs://localhost:9000/hbase");
+
+        try (Connection connection = ConnectionFactory.createConnection(conf);
+             Admin admin = connection.getAdmin()) {
+
+            TableName tableName = TableName.valueOf("student");
+            if (!admin.tableExists(tableName)) {
+                TableDescriptor descriptor = TableDescriptorBuilder
+                        .newBuilder(tableName)
+                        .setColumnFamily(ColumnFamilyDescriptorBuilder
+                                .newBuilder(Bytes.toBytes("score"))
+                                .build())
+                        .build();
+                admin.createTable(descriptor);
+            }
+
+            try (Table table = connection.getTable(tableName)) {
+                Put put = new Put(Bytes.toBytes("zhangsan"));
+                put.addColumn(Bytes.toBytes("score"),
+                        Bytes.toBytes("English"),
+                        Bytes.toBytes("69"));
+                table.put(put);
+
+                Get get = new Get(Bytes.toBytes("zhangsan"));
+                get.addColumn(Bytes.toBytes("score"), Bytes.toBytes("English"));
+                Result result = table.get(get);
+                byte[] value = result.getValue(Bytes.toBytes("score"),
+                        Bytes.toBytes("English"));
+                System.out.println(Bytes.toString(value));
+            }
+        }
+    }
+}
+```
+
+编译时需要加入 HBase 依赖：
+
+```bash
+javac -classpath "$(hbase classpath)" HBaseDemo.java
+java -classpath "$(hbase classpath):." HBaseDemo
+```
+
+`ConnectionFactory` 创建连接，`Admin` 管理表结构，`Table` 执行读写。`Put` 写入一个或多个列，`Get` 按行键读取，`Scan` 遍历区间。生产代码应复用连接，避免每次请求创建连接。
+
+### 适用场景与限制
+
+HBase 适合按行键快速查询、随机写入、海量稀疏数据与时间序列。典型场景包括用户画像、消息索引、日志明细与物联网数据。
+
+HBase 的限制包括：不支持复杂 SQL 与多表连接，跨行事务能力有限，行键设计不当会产生热点，Compaction 会带来读写抖动。需要聚合分析时，通常把 HBase 数据导出到 Hive 或 Spark SQL，或者使用 Phoenix 提供 SQL 层。
+## Spark
+
+### 概述与生态
+
+Spark 是 2009 年由加州大学伯克利分校 AMPLab 开发的基于内存的分布式计算框架，2010 年开源，2013 年进入 Apache 基金会。它用统一的技术栈覆盖批处理、交互式查询、流处理、机器学习与图计算。
+
+Spark 的生态包括：
+
+| 组件 | 作用 |
+| :--- | :--- |
+| Spark Core | RDD、任务调度、内存管理、容错 |
+| Spark SQL | 结构化数据与 SQL 查询 |
+| Spark Streaming | 微批流处理 |
+| Structured Streaming | 基于 DataFrame 的流处理 |
+| MLlib | 机器学习算法库 |
+| GraphX | 图计算 |
+
+Spark 的核心优势是内存计算与 DAG 调度。MapReduce 每个作业都把中间结果写入磁盘，迭代算法需要串联多个作业；Spark 把中间结果缓存到内存，并用 DAG 合并多个转换，减少落盘与调度开销。
+
+### 架构与运行模型
 
 Spark 采用 Driver 与 Executor 分离的结构：
 
 - **Driver**：解析程序，构建 DAG，划分阶段，调度任务，收集结果；
 - **Executor**：在工作节点上运行任务，缓存数据，向 Driver 汇报状态；
-- **Cluster Manager**：负责资源分配，可以是 Standalone、YARN 或 Kubernetes。
+- **Cluster Manager**：分配资源，可以是 Standalone、YARN 或 Kubernetes。
 
-在 local 模式下，Driver 与 Executor 运行在同一个 JVM 中，用线程模拟分布式执行。local 模式适合开发与调试，不具备分布式容错能力。
+作业触发后，Driver 根据 RDD 血缘构建 DAG，按 Shuffle 边界划分阶段，每个阶段包含一组可并行执行的任务，任务数量等于分区数量。
+
+Spark 采用惰性求值。`map`、`filter`、`reduceByKey` 等转换只记录计算关系，遇到 `count`、`collect`、`saveAsTextFile` 等行动操作才真正执行。惰性求值使 Spark 可以合并转换、优化执行计划。
 
 ### RDD
 
 RDD（Resilient Distributed Dataset）是 Spark 的核心数据抽象，具有三个特征：
 
-- **不可变**：RDD 一旦创建就不能修改，转换操作会生成新的 RDD；
-- **分区**：数据按分区分布在多个节点上，分区是并行计算的基本单位；
-- **血缘**：RDD 记录自己由哪些父 RDD 经过哪些转换得到，分区丢失时可以重新计算。
+- **不可变**：RDD 创建后不能修改，转换会生成新的 RDD；
+- **分区**：数据按分区分布，分区是并行计算的基本单位；
+- **血缘**：记录由哪些父 RDD 经过哪些转换得到，分区丢失时可以重新计算。
 
-不可变与血缘共同构成了容错机制。某个分区计算失败时，Spark 不需要复制整个数据集，只需按照血缘重新计算该分区。
+创建 RDD 的两种常用方式：
 
-### 惰性求值与 DAG
+```scala
+val rdd1 = sc.parallelize(Array(1, 2, 3, 4, 5))
+val rdd2 = sc.textFile("hdfs://localhost:9000/user/root/input/words.txt")
+```
 
-Spark 的转换操作是惰性的。`map`、`filter`、`reduceByKey` 只记录计算关系，不立即执行；只有遇到行动操作时才触发作业。
+`parallelize` 从本地集合创建 RDD，适合实验与小数据；`textFile` 从 HDFS 或本地文件系统读取文本，每行是一个元素。
 
-作业触发后，Spark 根据 RDD 的血缘构建 DAG，并按照 Shuffle 边界划分为多个阶段。每个阶段包含一组可以流水线执行的任务，任务数量等于分区数量。这种组织方式避免了 MapReduce 每个步骤都落盘的开销。
+### 转换操作
 
-### Spark SQL
+转换操作返回新的 RDD，是惰性的。
 
-Spark SQL 在 RDD 之上提供带 schema 的数据集抽象。DataFrame 可以视为 `Dataset[Row]`，保存列名与类型，Spark 可以据此做列裁剪、谓词下推与执行计划优化。
-
-Spark SQL 的优化器 Catalyst 把 SQL 或 DataFrame 操作转换为逻辑计划，经过规则优化与代价优化后生成物理计划；Tungsten 负责内存管理与代码生成。与直接编写 RDD 相比，DataFrame 通常能获得更好的执行效率。
-
-### 与 MapReduce 的对比
-
-| 维度 | MapReduce | Spark |
+| 操作 | 作用 | 示例 |
 | :--- | :--- | :--- |
-| 执行模型 | 两阶段，作业间落盘 | DAG，多阶段流水线 |
-| 中间结果 | 写入磁盘 | 可缓存到内存 |
-| 延迟 | 高 | 中到低 |
-| 迭代计算 | 需要串联多个作业 | 内存缓存，适合迭代 |
-| 编程接口 | Map 与 Reduce | RDD、DataFrame、SQL |
-| 容错 | 任务重试与数据副本 | 血缘重算与检查点 |
+| `map(func)` | 对每个元素应用函数 | `rdd.map(x => x + 10)` |
+| `filter(func)` | 保留满足条件的元素 | `rdd.filter(x => x > 2)` |
+| `flatMap(func)` | 每个元素返回 0 到多个结果并展平 | `lines.flatMap(_.split(" "))` |
+| `union(other)` | 合并两个 RDD，不去重 | `rdd1.union(rdd2)` |
+| `distinct()` | 去重 | `rdd.distinct()` |
+| `intersection(other)` | 交集并去重 | `rdd1.intersection(rdd2)` |
+| `subtract(other)` | 差集 | `rdd1.subtract(rdd2)` |
+| `groupByKey()` | 按 key 分组 | `pairs.groupByKey()` |
+| `reduceByKey(func)` | 按 key 聚合，Map 端预聚合 | `pairs.reduceByKey(_ + _)` |
+| `sortByKey()` | 按 key 排序 | `pairs.sortByKey(true)` |
+| `join(other)` | 按 key 连接 | `pairs1.join(pairs2)` |
 
-Spark 并不完全取代 MapReduce。超大规模、一次性的批处理任务仍然可以使用 MapReduce；需要迭代、交互式分析或机器学习的场景更适合 Spark。
-## Spark Shell 实战
+`groupByKey` 把同一 key 的全部 value 原样传输，容易造成内存压力；`reduceByKey` 在 Map 端先做局部聚合，传输量更小。聚合类计算应优先使用 `reduceByKey`。
 
-### 启动 Spark Shell
+键值对 RDD 的常用操作：
+
+```scala
+val pairs = sc.parallelize(Array((1, 2), (2, 3), (2, 6), (3, 8)))
+pairs.reduceByKey(_ + _).collect().foreach(println)
+pairs.groupByKey().collect().foreach(println)
+pairs.sortByKey(true).collect().foreach(println)
+```
+
+### 行动操作
+
+行动操作触发作业执行并返回结果或写入存储。
+
+| 操作 | 作用 |
+| :--- | :--- |
+| `count()` | 返回元素个数 |
+| `first()` | 返回第一个元素 |
+| `take(n)` | 返回前 n 个元素 |
+| `top(n)` | 返回最大的 n 个元素 |
+| `reduce(func)` | 聚合全部元素 |
+| `fold(zero)(func)` | 带初始值的聚合 |
+| `aggregate(zero)(seqOp, combOp)` | 分区内与分区间使用不同聚合函数 |
+| `collect()` | 把全部元素拉回 Driver |
+| `foreach(func)` | 对每个元素执行操作 |
+| `countByKey()` | 统计每个 key 的元素个数 |
+| `saveAsTextFile(path)` | 写入文件系统 |
+
+`collect` 会把全部数据拉到 Driver，只适合结果较小的场景。大结果应使用 `take` 抽样或直接写入分布式存储。
+
+### 持久化与共享变量
+
+RDD 默认不保存中间结果，每次行动操作都会从头计算。需要重复使用时调用 `cache` 或 `persist`：
+
+```scala
+val cached = logs.cache()
+cached.count()
+cached.filter(_.contains("ERROR")).count()
+```
+
+`cache` 等价于 `persist(StorageLevel.MEMORY_ONLY)`。内存不足时部分分区会被丢弃并按血缘重算。不再使用时调用 `unpersist` 释放。
+
+广播变量把小数据集分发到每个 Executor，避免每个任务重复传输：
+
+```scala
+val blocked = sc.broadcast(Set("10.0.0.3"))
+val allowed = logs.filter(line => !blocked.value.contains(line.split(" ")(0)))
+```
+
+累加器用于统计事件，只能在行动操作中可靠使用：
+
+```scala
+val badLines = sc.longAccumulator("badLines")
+logs.foreach(line => if (line.split(" ").length < 10) badLines.add(1))
+println(badLines.value)
+```
+
+### Spark Shell 与 WordCount
+
+启动 Spark Shell：
 
 ```bash
 spark-shell --master local[*]
 ```
 
-`local[*]` 表示使用所有可用核心。启动后进入 Scala 交互环境，`sc` 是 `SparkContext` 实例，`spark` 是 `SparkSession` 实例：
-
-```scala
-sc.version
-sc.defaultParallelism
-spark.version
-```
-
-Spark 运行期间会在 4040 端口提供 Web UI，可以查看作业、阶段、任务与存储状态。
-
-### 词频统计
-
-沿用前面的 `words.txt`：
+Scala 版本：
 
 ```scala
 val lines = sc.textFile("hdfs://localhost:9000/user/root/input/words.txt")
@@ -851,375 +1064,170 @@ counts.sortByKey().collect().foreach(println)
 (world,1)
 ```
 
-把结果写回 HDFS：
+Python 版本使用 `pyspark`：
+
+```python
+lines = sc.textFile("hdfs://localhost:9000/user/root/input/words.txt")
+counts = lines.flatMap(lambda line: line.split()) \
+              .map(lambda word: (word, 1)) \
+              .reduceByKey(lambda a, b: a + b)
+for item in counts.sortByKey().collect():
+    print(item)
+```
+
+保存结果：
 
 ```scala
 counts.saveAsTextFile("hdfs://localhost:9000/user/root/output-spark")
 ```
 
-`saveAsTextFile` 写入的是一个目录，目录中包含 `part-00000` 等分区文件。目标目录必须不存在，重复运行前需要更换路径或先删除。
+输出目录必须不存在；重复运行前需要删除或更换路径。
 
-### 常用转换与行动
+### 前 N 名成绩
 
-| 操作 | 类型 | 作用 |
-| :--- | :--- | :--- |
-| `map` | 转换 | 对每个元素应用函数 |
-| `flatMap` | 转换 | 对每个元素返回一个序列，再展平 |
-| `filter` | 转换 | 保留满足条件的元素 |
-| `mapValues` | 转换 | 只对键值对的 value 应用函数 |
-| `reduceByKey` | 转换 | 按 key 聚合，Map 端先做局部合并 |
-| `groupByKey` | 转换 | 按 key 分组，把所有 value 拉到一个分区 |
-| `sortBy` | 转换 | 按指定函数排序 |
-| `join` | 转换 | 按 key 连接两个 RDD |
-| `union` | 转换 | 合并两个 RDD 的元素 |
-| `distinct` | 转换 | 去重 |
-| `repartition` | 转换 | 重新分区，触发 Shuffle |
-| `coalesce` | 转换 | 减少分区，尽量避免 Shuffle |
-| `collect` | 行动 | 把全部结果拉回 Driver |
-| `count` | 行动 | 返回元素数量 |
-| `first` | 行动 | 返回第一个元素 |
-| `take` | 行动 | 返回前 n 个元素 |
-| `reduce` | 行动 | 对全部元素做聚合 |
-| `foreach` | 行动 | 对每个元素执行操作 |
-| `saveAsTextFile` | 行动 | 写入文件系统 |
-
-`collect` 会把全部数据拉到 Driver 内存，只适用于结果较小的场景。大结果应使用 `take` 抽样或直接写入分布式存储。
-
-`groupByKey` 与 `reduceByKey` 的差异在于 Shuffle 的数据量。`groupByKey` 把同一 key 的全部 value 原样传输，容易造成内存溢出；`reduceByKey` 在 Map 端先做局部聚合，传输量更小。聚合类计算应优先使用 `reduceByKey` 或 `aggregateByKey`。
-
-### 访问日志分析
-
-准备 `access.log`：
-
-```text
-10.0.0.1 - - [01/Oct/2026:10:00:00 +0800] "GET /index.html HTTP/1.1" 200 512
-10.0.0.2 - - [01/Oct/2026:10:00:01 +0800] "GET /api/orders HTTP/1.1" 200 1024
-10.0.0.1 - - [01/Oct/2026:10:00:02 +0800] "POST /api/orders HTTP/1.1" 201 768
-10.0.0.3 - - [01/Oct/2026:10:00:03 +0800] "GET /missing HTTP/1.1" 404 128
-10.0.0.2 - - [01/Oct/2026:10:00:04 +0800] "GET /api/orders HTTP/1.1" 500 256
-10.0.0.1 - - [01/Oct/2026:10:00:05 +0800] "GET /api/orders HTTP/1.1" 200 900
-```
-
-上传到 HDFS：
-
-```bash
-hdfs dfs -put access.log /user/$USER/input/
-```
-
-统计访问次数最多的 IP：
+假设每个班级的成绩文件格式为 `姓名 成绩`，文件位于同一目录。读取全部文件，按成绩降序取前 N 名：
 
 ```scala
-val logs = sc.textFile("hdfs://localhost:9000/user/root/input/access.log")
-val ipCounts = logs
-  .map(_.split(" ")(0))
-  .map(ip => (ip, 1))
-  .reduceByKey(_ + _)
-ipCounts.sortBy(pair => pair._2, ascending = false).collect().foreach(println)
+val scores = sc.textFile("hdfs://localhost:9000/user/root/scores/*")
+val topN = scores
+  .map(line => line.trim.split("\\s+"))
+  .filter(parts => parts.length >= 2)
+  .map(parts => (parts(0), parts(1).toInt))
+  .sortBy(pair => pair._2, ascending = false)
+  .take(10)
+
+topN.foreach(println)
 ```
 
-输出：
+`sortBy` 会触发 Shuffle，`take(10)` 只把前 10 条结果拉回 Driver。若数据量很大，可以使用 `top(10)(Ordering.by(_._2))` 减少传输，但 `top` 仍需在每个分区维护候选集。
 
-```text
-(10.0.0.1,3)
-(10.0.0.2,2)
-(10.0.0.3,1)
-```
+### Spark SQL
 
-统计 HTTP 状态码分布：
-
-```scala
-val statusCounts = logs
-  .map(line => (line.split(" ")(8), 1))
-  .reduceByKey(_ + _)
-statusCounts.sortByKey().collect().foreach(println)
-```
-
-输出：
-
-```text
-(200,3)
-(201,1)
-(404,1)
-(500,1)
-```
-
-上述解析假定日志按空格分隔且字段位置固定。真实日志中的 URL 可能包含空格，User-Agent 也可能包含空格，直接按空格切分会错位。生产环境应使用正则表达式或专门的日志解析库，并对无法解析的行做计数与隔离。
-
-### 持久化与分区
-
-RDD 默认不保存中间结果，每次行动操作都会从头计算。需要重复使用时，可以调用 `cache` 或 `persist`：
-
-```scala
-val cached = logs.cache()
-cached.count()
-cached.filter(_.contains("500")).count()
-```
-
-`cache` 等价于 `persist(StorageLevel.MEMORY_ONLY)`。内存不足时，部分分区会被丢弃并按血缘重新计算。缓存在第一次行动操作时生效，不再使用的 RDD 应调用 `unpersist` 释放。
-
-分区数量决定并行度。读取文件时可以指定最小分区数：
-
-```scala
-val rdd = sc.textFile("hdfs://localhost:9000/user/root/input/access.log", 4)
-rdd.getNumPartitions
-```
-
-调整分区：
-
-```scala
-val more = rdd.repartition(8)
-val fewer = rdd.coalesce(2)
-```
-
-`repartition` 会触发 Shuffle，可以增加或减少分区；`coalesce` 默认只减少分区，避免 Shuffle。分区过多会增加任务调度开销，分区过少会降低并行度。通常让分区数达到总核心数的 2 到 4 倍。
-
-### 共享变量
-
-广播变量把只读的小数据集分发到每个 Executor，避免每个任务重复传输：
-
-```scala
-val blocked = sc.broadcast(Set("10.0.0.3"))
-val allowed = logs.filter(line => !blocked.value.contains(line.split(" ")(0)))
-allowed.count()
-```
-
-累加器用于在任务中累加统计值，只能在行动操作中可靠使用：
-
-```scala
-val badLines = sc.longAccumulator("badLines")
-logs.foreach { line =>
-  if (line.split(" ").length < 10) {
-    badLines.add(1)
-  }
-}
-println(badLines.value)
-```
-
-累加器在任务重试时可能重复累加，因此适合监控与调试，不适合需要精确一次语义的业务计数。
-
-## Spark SQL 综合实战
-
-### 读取 CSV 与注册视图
-
-创建 `orders.csv`：
-
-```text
-order_id,user_id,category,amount,dt
-1001,u01,图书,89.00,2026-10-01
-1002,u02,电子,499.00,2026-10-01
-1003,u01,图书,45.50,2026-10-02
-1004,u03,服饰,199.00,2026-10-02
-1005,u02,电子,1299.00,2026-10-03
-1006,u04,图书,32.00,2026-10-03
-1007,u01,服饰,259.00,2026-10-04
-1008,u03,电子,899.00,2026-10-04
-1009,u02,图书,68.00,2026-10-05
-1010,u04,服饰,159.00,2026-10-05
-```
-
-上传并在 Spark Shell 中读取：
-
-```bash
-hdfs dfs -put orders.csv /user/$USER/input/
-```
+Spark SQL 在 RDD 之上提供带 schema 的 DataFrame。读取 CSV 并注册临时视图：
 
 ```scala
 val orders = spark.read
   .option("header", "true")
   .option("inferSchema", "true")
   .csv("hdfs://localhost:9000/user/root/input/orders.csv")
+
 orders.createOrReplaceTempView("orders")
-```
 
-`inferSchema` 会扫描一遍数据推断类型。生产环境通常显式指定 schema，避免推断带来的额外扫描与类型偏差。
-
-### 品类销售额
-
-```scala
 spark.sql("""
-  SELECT category, ROUND(SUM(amount), 2) AS gmv, COUNT(*) AS orders
+  SELECT category, ROUND(SUM(amount), 2) AS gmv
   FROM orders
   GROUP BY category
   ORDER BY gmv DESC
 """).show()
 ```
 
-结果：
+DataFrame 会经过 Catalyst 优化器生成执行计划，支持列裁剪与谓词下推。结构化数据的聚合、连接与 SQL 分析优先使用 DataFrame；需要精细控制分区与自定义对象时使用 RDD。
 
-| category | gmv | orders |
-| :--- | ---: | ---: |
-| 电子 | 2697.00 | 3 |
-| 服饰 | 617.00 | 3 |
-| 图书 | 234.50 | 4 |
+### 编译打包与提交
 
-### 每日销售额
+Scala 程序可以用 sbt 打包。`build.sbt`：
 
 ```scala
-spark.sql("""
-  SELECT dt, ROUND(SUM(amount), 2) AS gmv
-  FROM orders
-  GROUP BY dt
-  ORDER BY dt
-""").show()
+name := "SparkApp"
+version := "1.0"
+scalaVersion := "2.12.18"
+libraryDependencies += "org.apache.spark" %% "spark-core" % "3.5.1"
 ```
 
-结果：
-
-| dt | gmv |
-| :--- | ---: |
-| 2026-10-01 | 588.00 |
-| 2026-10-02 | 244.50 |
-| 2026-10-03 | 1331.00 |
-| 2026-10-04 | 1158.00 |
-| 2026-10-05 | 227.00 |
-
-### 用户消费排行与窗口函数
-
-```scala
-spark.sql("""
-  SELECT user_id, ROUND(SUM(amount), 2) AS amount
-  FROM orders
-  GROUP BY user_id
-  ORDER BY amount DESC
-  LIMIT 3
-""").show()
-```
-
-结果：
-
-| user_id | amount |
-| :--- | ---: |
-| u02 | 1866.00 |
-| u03 | 1098.00 |
-| u01 | 393.50 |
-
-窗口函数可以在不折叠行的前提下做组内排名：
-
-```scala
-spark.sql("""
-  SELECT category, order_id, amount
-  FROM (
-    SELECT category, order_id, amount,
-           ROW_NUMBER() OVER (PARTITION BY category ORDER BY amount DESC) AS rn
-    FROM orders
-  ) ranked
-  WHERE rn = 1
-  ORDER BY category
-""").show()
-```
-
-结果：
-
-| category | order_id | amount |
-| :--- | ---: | ---: |
-| 电子 | 1005 | 1299.00 |
-| 服饰 | 1007 | 259.00 |
-| 图书 | 1001 | 89.00 |
-
-### 结果写入 HDFS
-
-```scala
-val gmvByCategory = spark.sql("""
-  SELECT category, ROUND(SUM(amount), 2) AS gmv
-  FROM orders
-  GROUP BY category
-""")
-
-gmvByCategory.write
-  .mode("overwrite")
-  .parquet("hdfs://localhost:9000/user/root/output/gmv_by_category")
-```
-
-Parquet 是列式存储格式，支持压缩与列裁剪，适合分析型查询。读取结果：
-
-```scala
-spark.read.parquet("hdfs://localhost:9000/user/root/output/gmv_by_category").show()
-```
-
-## 技术选型与性能要点
-
-### 批处理与流处理的选型
-
-离线报表、历史回算与全量清洗优先使用批处理。实时监控、风控与报警优先使用流处理。需要同时满足两类需求时，可以采用 Lambda 架构：批处理层保存全量结果，速度层处理实时增量，查询层合并两者。也可以采用 Kappa 架构，以流处理为唯一计算路径，通过重放历史数据完成回算。
-
-### 存储格式
-
-分析型数据优先使用 Parquet 或 ORC，并配合压缩。列式格式支持列裁剪与谓词下推，扫描效率高于 CSV 与 JSON。CSV 与 JSON 便于交换，但解析开销大。
-
-小文件会加重 NameNode 负担并降低任务效率。写入前应控制文件数量，必要时使用合并任务或表格式的自动合并功能。
-
-### Shuffle 与分区
-
-Shuffle 是分布式计算的主要瓶颈。减少 Shuffle 的手段包括：
-
-- 用 `reduceByKey` 代替 `groupByKey`，在 Map 端预聚合；
-- 用 `coalesce` 减少分区，避免不必要的网络传输；
-- 对小表使用广播连接，避免大表 Shuffle；
-- 合理设置 `spark.sql.shuffle.partitions`，默认值为 200。
-
-分区数量应根据数据规模与核心数调整。分区过多会产生大量小任务，分区过少会导致单个任务处理的数据量过大。
-
-### 数据倾斜
-
-数据倾斜表现为少数任务耗时远高于其他任务，通常由热点键引起。识别方法是观察 Spark UI 中任务耗时的分布，最大值与中位数差距越大，倾斜越严重。
-
-处理手段包括：
-
-- 对热点键加随机前缀，打散到多个分区后再做二次聚合；
-- 对热点键单独处理，其余数据走正常流程；
-- 启用自适应查询执行（AQE），由 Spark 自动合并小分区并处理倾斜连接；
-- 使用广播连接消除大表连接中的 Shuffle。
-
-Spark 3.2 起 AQE 默认开启，相关配置包括：
-
-```scala
-spark.conf.get("spark.sql.adaptive.enabled")
-spark.conf.get("spark.sql.adaptive.coalescePartitions.enabled")
-spark.conf.get("spark.sql.adaptive.skewJoin.enabled")
-```
-
-### 资源分配
-
-提交到 YARN 时指定 Executor 资源：
+执行：
 
 ```bash
-spark-shell --master yarn \
-  --executor-memory 4g \
-  --executor-cores 2 \
-  --num-executors 4
+sbt package
+spark-submit \
+  --class com.example.SparkApp \
+  --master yarn \
+  --deploy-mode client \
+  target/scala-2.12/sparkapp_2.12-1.0.jar
 ```
 
-资源分配需要与集群容量匹配。Executor 内存过大可能导致单节点资源碎片，内存过小会频繁溢写与垃圾回收。Executor 核数过多会降低每个任务可用的内存，通常每个 Executor 分配 2 到 5 个核。
+`spark-submit` 把程序提交到集群，Driver 在客户端或集群中运行，Executor 由 YARN 分配。提交前应确认 `HADOOP_CONF_DIR` 指向 Hadoop 配置目录，否则 Spark 无法连接 YARN 与 HDFS。
 
-Kryo 序列化通常比 Java 原生序列化更快、更紧凑：
+### Spark 与 MapReduce 的对比
 
-```text
-spark.serializer=org.apache.spark.serializer.KryoSerializer
-```
+| 维度 | MapReduce | Spark |
+| :--- | :--- | :--- |
+| 执行模型 | 两阶段，作业间落盘 | DAG，多阶段流水线 |
+| 中间结果 | 写入磁盘 | 可缓存到内存 |
+| 延迟 | 高 | 中到低 |
+| 迭代计算 | 串联多个作业 | 内存缓存，适合迭代 |
+| 编程接口 | Map 与 Reduce | RDD、DataFrame、SQL |
+| 容错 | 任务重试与副本 | 血缘重算与检查点 |
 
-该配置需要在 SparkContext 启动前生效，应写入 `spark-defaults.conf` 或通过 `--conf` 传入。
+Spark 不取代 MapReduce 的全部场景。超大规模、一次性的批处理仍可使用 MapReduce；迭代算法、交互式分析与机器学习更适合 Spark。
+## 其它生态组件
+
+课程重点是 Hadoop、HDFS、MapReduce、HBase 与 Spark。实际平台还会使用 Hive、Flink、Kafka 与 NoSQL 系统，下面简要说明其定位。
+
+**Hive** 提供类 SQL 的 HQL，把查询转换为 MapReduce、Tez 或 Spark 任务。Hive 的 Metastore 保存库、表、分区与列信息，数据存放在 HDFS。分区与分桶可以减少扫描量，适合离线数据仓库与报表。
+
+**Flink** 是流式优先的计算引擎，支持事件时间、水位线、窗口、状态与检查点。它适合实时风控、实时指标与事件驱动应用，能够提供端到端的精确一次处理。
+
+**Kafka** 是分布式消息队列，按 Topic 与 Partition 组织消息，分区内有序，副本保证可靠性。Kafka 把数据生产与消费解耦，常作为日志采集与流式管道的缓冲层。
+
+**NoSQL** 按数据模型分为键值（Redis）、文档（MongoDB）、列族（HBase）与图（Neo4j）。NoSQL 通常以灵活 schema 与水平扩展换取强一致性或复杂事务能力，选型时应先明确查询模式与一致性要求。
+
+## 技术选型与实验流程
+
+### 存储与计算引擎的选择
+
+| 需求 | 推荐工具 | 说明 |
+| :--- | :--- | :--- |
+| 海量文件存储 | HDFS、对象存储 | 顺序读写、副本容错 |
+| 随机读写与点查 | HBase | 按行键快速定位 |
+| 离线 SQL 分析 | Hive、Spark SQL | 分区裁剪、列式存储 |
+| 批处理与迭代计算 | Spark | 内存缓存、DAG |
+| 超大规模一次性批处理 | MapReduce | 成熟稳定、磁盘为主 |
+| 实时流处理 | Flink、Kafka Streams | 低延迟、事件时间 |
+| 消息缓冲与采集 | Kafka | 解耦生产与消费 |
+
+批处理与流处理不是互斥关系。实时指标由流处理计算，历史回算与全量校对由批处理完成；两层结果在查询层合并。
+
+### 一次完整的实验流程
+
+课程实验可以按以下顺序完成：
+
+1. 启动 HDFS 与 YARN，用 `jps` 检查进程；
+2. 用 `hdfs dfs -put` 上传成绩或文本数据；
+3. 编写并提交 MapReduce 作业，完成词频、平均分、排序或去重；
+4. 启动 HBase，用 Shell 建表、插入与查询学生成绩；
+5. 启动 Spark Shell，读取 HDFS 数据，用 RDD 完成前 N 名统计；
+6. 用 Spark SQL 对结构化数据做聚合，结果写回 HDFS。
+
+每一步都应检查输入路径、输出目录与日志。MapReduce 与 Spark 的输出目录必须不存在，重复运行前需要删除。
+
+### 性能要点
+
+- **分区数量**：通常设置为总核心数的 2 到 4 倍；分区过少并行度不足，分区过多调度开销大。
+- **Shuffle**：优先使用 `reduceByKey` 而不是 `groupByKey`；小表使用广播连接；合理设置 `spark.sql.shuffle.partitions`。
+- **缓存**：只缓存重复使用的 RDD；缓存占用 Executor 内存，不再使用时 `unpersist`。
+- **数据倾斜**：观察 Spark UI 中任务耗时分布，对热点键加盐、拆分或广播小表。
+- **文件格式**：分析型数据使用 Parquet 或 ORC，配合压缩与列裁剪；避免大量小文件。
+- **资源分配**：Executor 内存与核数要与集群容量匹配，避免资源碎片与频繁 GC。
 
 ## 常见错误
 
 | 现象 | 常见原因 | 处理 |
 | :--- | :--- | :--- |
-| `Connection refused` | HDFS 或 YARN 未启动，或 `fs.defaultFS` 地址错误 | 用 `jps` 检查进程，核对端口与配置文件 |
-| `FileAlreadyExistsException` | 输出目录已存在 | 删除旧目录或更换输出路径 |
-| `No Route to Host` | 主机名解析失败或防火墙拦截 | 检查 `/etc/hosts` 与端口连通性 |
-| `ClassNotFoundException` | jar 未包含目标类，或主类名错误 | 用 `jar tf` 检查内容，核对类名 |
-| `JAVA_HOME is not set` | `hadoop-env.sh` 未配置 Java 路径 | 显式设置 `JAVA_HOME` |
-| `winutils.exe` 缺失 | Windows 环境缺少 Hadoop 本地库 | 使用 Linux 环境，或配置 winutils |
-| `OutOfMemoryError` | Executor 或 Driver 内存不足 | 调整内存参数，避免 `collect` 全量数据 |
-| `NoSuchMethodError` | Spark 与 Scala 版本不匹配 | 使用与 Spark 对应的 Scala 版本重新编译 |
-| `Permission denied` | HDFS 用户权限不足 | 使用对应用户，或调整目录权限 |
-| `Container killed by YARN` | 容器内存超限 | 调整 Executor 内存与开销比例 |
+| `Connection refused` | HDFS、YARN 或 HBase 未启动 | 用 `jps` 检查进程与端口 |
+| `FileAlreadyExistsException` | 输出目录已存在 | 删除旧目录或更换路径 |
+| `ClassNotFoundException` | jar 未包含目标类或主类名错误 | 用 `jar tf` 检查，核对类名 |
+| `JAVA_HOME is not set` | `hadoop-env.sh` 未配置 | 显式设置 `JAVA_HOME` |
+| `winutils.exe` 缺失 | Windows 缺少 Hadoop 本地库 | 使用 Linux 或配置 winutils |
+| `OutOfMemoryError` | Executor 或 Driver 内存不足 | 调整内存，避免 `collect` 全量数据 |
+| `NoSuchMethodError` | Spark 与 Scala 版本不匹配 | 使用对应 Scala 版本重新编译 |
+| `Permission denied` | HDFS 或 HBase 用户权限不足 | 使用对应用户或调整权限 |
+| Region 热点 | 行键连续或单调递增 | 加盐、哈希前缀、预分区 |
+| Compaction 抖动 | HFile 过多、写入量大 | 调整 Compaction 策略与 Region 大小 |
 
 ## 结语
 
-大数据平台的基础是分布式存储与并行计算。HDFS 通过块、副本与主从元数据管理提供可靠存储；YARN 把资源管理从计算框架中分离，使 MapReduce、Spark 与 Flink 可以共享集群；MapReduce 用简单的两阶段模型解决了大规模数据的并行聚合问题。
+大数据平台的基础是分布式存储与并行计算。HDFS 通过块、副本与主从元数据提供可靠存储；YARN 把资源管理从计算框架中分离；MapReduce 用 map 与 reduce 解决大规模聚合；HBase 在 HDFS 之上提供随机读写；Spark 用内存缓存与 DAG 提升迭代与交互式分析的效率。
 
-Spark 在 MapReduce 的基础上引入内存缓存与 DAG 调度，把多个转换合并为一个作业，显著降低了迭代计算与交互式分析的延迟。Spark Shell 提供了低成本的探索环境，RDD 适合细粒度控制，DataFrame 与 Spark SQL 适合结构化数据分析。
+云计算为这些组件提供弹性资源与按需交付。IaaS 提供虚拟机与存储，PaaS 提供运行环境，SaaS 直接提供应用。大数据平台通常部署在云上或混合云中，存储、计算与查询分层组合。
 
-Hive、HBase、Flink、Kafka 与各类 NoSQL 系统分别解决 SQL 数仓、随机读写、实时流处理、消息传输与多模型存储问题。实际的数据平台通常组合多种工具：采集层使用 Kafka 与 Flume，存储层使用 HDFS 与对象存储，计算层根据延迟要求选择 MapReduce、Spark 或 Flink，查询层使用 Hive、Spark SQL 或 Presto。
-
-理解各组件的职责边界与数据流，比记住具体命令更重要。命令会随版本变化，分片、副本、Shuffle、状态与检查点这些机制则保持稳定。
+课程实验覆盖了从 HDFS 上传、MapReduce 编程、HBase 读写到 Spark RDD 统计的完整链路。掌握这些组件的职责边界与数据流，比记住单个命令更重要；命令会随版本变化，分片、副本、Shuffle、Region 与 RDD 血缘这些机制相对稳定。
