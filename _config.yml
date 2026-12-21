@@ -96,7 +96,7 @@ ignore:
 # Local Search
 # https://github.com/wzpan/hexo-generator-search
 search:
-  path: search.xml
+  path: search.json
   field: post
   content: true
   format: html

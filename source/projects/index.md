@@ -92,6 +92,23 @@ top_img:
       </div>
     </div>
   </div>
+
+  <div class="article-sort-item">
+    <div class="article-sort-item-info">
+      <div class="article-sort-item-time"><i class="far fa-calendar-alt"></i> 2026.12</div>
+      <a class="article-sort-item-title" href="https://github.com/fshl384404/taobao-behavior-analytics" target="_blank">Taobao User Behavior Analytics</a>
+      <div class="project-stack">
+        <span class="be">Hadoop</span><span class="db">Hive</span><span class="ai">Spark ML</span><span class="db">HBase</span><span class="fe">Flask + ECharts</span>
+      </div>
+      <div style="font-size:.88em;color:var(--meta-color);line-height:1.6;">
+        面向公开淘宝用户行为数据的离线分析与实时流式分析项目，覆盖数据入湖、特征构建、模型训练、实时评分和可视化看板。<br>
+        功能：转化漏斗分析、用户行为画像、Spark ML 购买预测、实时会话评分、HBase 存储、RFM 分群和业务机会分析
+      </div>
+      <div class="project-links">
+        <a href="https://github.com/fshl384404/taobao-behavior-analytics" target="_blank">GitHub →</a>
+      </div>
+    </div>
+  </div>
 </div>
 
 ---

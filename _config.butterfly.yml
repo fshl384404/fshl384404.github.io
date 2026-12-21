@@ -1411,10 +1411,10 @@ inject:
             loadPlaylist();
           } else {
             var link=document.createElement('link');
-            link.rel='stylesheet'; link.href='https://cdn.jsdelivr.net/npm/aplayer/dist/APlayer.min.css';
+             link.rel='stylesheet'; link.href='/pluginsSrc/aplayer/dist/APlayer.min.css';
             document.head.appendChild(link);
             var sc=document.createElement('script');
-            sc.src='https://cdn.jsdelivr.net/npm/aplayer/dist/APlayer.min.js';
+             sc.src='/pluginsSrc/aplayer/dist/APlayer.min.js';
             sc.onload=function(){ loadPlaylist(); };
             sc.onerror=function(){ showMusicError('播放器脚本加载失败'); };
             document.head.appendChild(sc);
@@ -1457,7 +1457,7 @@ CDN:
   # Note: Dev version can only use 'local' for internal scripts
   # Note: When setting third-party scripts to 'local', you need to install hexo-butterfly-extjs
   internal_provider: local
-  third_party_provider: jsdelivr
+  third_party_provider: local
 
   # Add version number to url, true or false
   version: true
