@@ -20,6 +20,7 @@ top_img:
 - [fshl384404.github.io](https://github.com/fshl384404/fshl384404.github.io) —— 个人技术博客
 - [dsh-hippocampus](https://github.com/fshl384404/dsh-hippocampus) —— 本地优先的记忆服务与 DSH 工具适配器
 - [taobao-behavior-analytics](https://github.com/fshl384404/taobao-behavior-analytics) —— 基于 Hadoop、Hive、Spark 和 HBase 的淘宝用户行为离线分析与实时看板
+- [ai-safety-incident-platform](https://github.com/fshl384404/ai-safety-incident-platform) —— 用于记录、浏览和协作处理 AI 安全事件的通报平台
 
 ### 联系方式
 

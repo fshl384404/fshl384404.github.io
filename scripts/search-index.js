@@ -90,6 +90,8 @@ hexo.extend.filter.register('after_init', function () {
         return {
           title: entry.title,
           url: entry.url,
+          tags: (post.tags || []).map(tag => tag.name),
+          categories: (post.categories || []).map(category => category.name),
           content: toPlainText(`${metadata} ${headings} ${body}`)
         }
       })

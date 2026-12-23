@@ -130,14 +130,14 @@ top_img:
     { name: '拾遗', img: 4 }
   ];
 
-  fetch('/search.xml').then(function(r){return r.text()}).then(function(xml){
-    /* parse counts from search.xml */
+  fetch('/search.json').then(function(r){
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(function(entries){
     var cats={}, tags={};
-    (xml.match(/<category>(.*?)<\/category>/g)||[]).forEach(function(c){
-      var n=c.replace(/<\/?category>/g,'').trim(); if(n)cats[n]=(cats[n]||0)+1;
-    });
-    (xml.match(/<tag>(.*?)<\/tag>/g)||[]).forEach(function(t){
-      var n=t.replace(/<\/?tag>/g,'').trim(); if(n)tags[n]=(tags[n]||0)+1;
+    entries.forEach(function(entry){
+      (entry.categories||[]).forEach(function(n){if(n)cats[n]=(cats[n]||0)+1;});
+      (entry.tags||[]).forEach(function(n){if(n)tags[n]=(tags[n]||0)+1;});
     });
 
     /* ---- category cards ---- */
@@ -207,6 +207,10 @@ top_img:
         el = el.parentNode;
       }
     });
+  }).catch(function(error){
+    console.error('分类与标签加载失败:',error);
+    document.getElementById('cat-grid').textContent='分类暂时无法加载';
+    document.getElementById('tag-list').textContent='标签暂时无法加载';
   });
 })();
 </script>

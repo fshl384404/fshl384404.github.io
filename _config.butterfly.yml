@@ -1283,6 +1283,15 @@ inject:
         document.addEventListener('DOMContentLoaded',swapNav);
         /* re-run after pjax-like transitions */
         var t; new MutationObserver(function(){clearTimeout(t);t=setTimeout(swapNav,200);}).observe(document.body,{childList:true,subtree:true});
+        /* A short page can leave the previous page's hidden fixed-nav state behind. */
+        document.addEventListener('pjax:complete',function(){
+          requestAnimationFrame(function(){
+            var header=document.getElementById('page-header');
+            if(!header)return;
+            if(window.scrollY>56)header.classList.add('nav-fixed','nav-visible');
+            else header.classList.remove('nav-fixed','nav-visible');
+          });
+        });
       })();
       </script>
     - |

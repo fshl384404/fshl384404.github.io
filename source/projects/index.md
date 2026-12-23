@@ -109,6 +109,23 @@ top_img:
       </div>
     </div>
   </div>
+
+  <div class="article-sort-item">
+    <div class="article-sort-item-info">
+      <div class="article-sort-item-time"><i class="far fa-calendar-alt"></i> 2026.12</div>
+      <a class="article-sort-item-title" href="https://github.com/fshl384404/ai-safety-incident-platform" target="_blank">AI 安全事件通报平台</a>
+      <div class="project-stack">
+        <span class="fe">Vue 3</span><span class="ai">Spring Boot 3.5</span><span class="be">Java 24</span><span class="db">MySQL 8.4</span><span class="db">Redis 7.4</span><span class="tool">Docker Compose</span>
+      </div>
+      <div style="font-size:.88em;color:var(--meta-color);line-height:1.6;">
+        面向 AI 安全事件的公开通报与协作平台，集中展示事件摘要、来源、时间线和修订历史，并支持社区线索与讨论。<br>
+        功能：多条件事件检索、威胁统计、公开修订记录、线索提交与处理、标签订阅通知、社区讨论和管理审核
+      </div>
+      <div class="project-links">
+        <a href="https://github.com/fshl384404/ai-safety-incident-platform" target="_blank">GitHub →</a>
+      </div>
+    </div>
+  </div>
 </div>
 
 ---
